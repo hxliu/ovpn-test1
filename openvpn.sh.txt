@@ -1,0 +1,235 @@
+#!/bin/bash
+# 安装OpenVPN
+yum install -y openvpn iptables squid
+
+# 创建必要的目录
+mkdir -p /etc/openvpn/ccd
+mkdir -p /var/log/openvpn
+
+#ovpn配置
+cat > /etc/openvpn/ca.crt << EOF
+-----BEGIN CERTIFICATE-----
+MIIB3TCCAYOgAwIBAgIULUCPwylAXiLzZ3Q1sGax2JrsLEYwCgYIKoZIzj0EAwIw
+IDEeMBwGA1UEAwwVb3BlbnZwbl9jYV8xNzU5NjI5MjQ2MB4XDTI1MTAwNTAxNTQw
+NloXDTM1MTAwMzAxNTQwNlowIDEeMBwGA1UEAwwVb3BlbnZwbl9jYV8xNzU5NjI5
+MjQ2MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEM4vUKo5yZDaTVUMPSdjGUv/f
+9/Iyb/Sl4G+4uzdNr5OTrhFTMd0WqD1plp5cxmnzUWDdet9ydePBh8qISXrYGaOB
+mjCBlzAMBgNVHRMEBTADAQH/MB0GA1UdDgQWBBQBiCLmbRuOLS0iB7kjQWgFBM8s
+IzBbBgNVHSMEVDBSgBQBiCLmbRuOLS0iB7kjQWgFBM8sI6EkpCIwIDEeMBwGA1UE
+AwwVb3BlbnZwbl9jYV8xNzU5NjI5MjQ2ghQtQI/DKUBeIvNndDWwZrHYmuwsRjAL
+BgNVHQ8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIhAL2vuRjSofius8z3K2OSeP17
+mwkrBVMA59qfLmksqOcIAiA8M9ed5FlE5f3HWOp9Z53jJngQAOn0ILXLOwXrm9jl
+vQ==
+-----END CERTIFICATE-----
+EOF
+
+cat > /etc/openvpn/server.conf << EOF
+port 51429
+proto udp
+dev tun
+user nobody
+group nobody
+persist-key
+persist-tun
+keepalive 60 300
+topology subnet
+server 10.8.0.0 255.255.255.0
+ifconfig-pool-persist ipp.txt
+
+;push "redirect-gateway def1 bypass-dhcp"
+;push "dhcp-option DNS 8.8.8.8"
+;push "dhcp-option DNS 8.8.4.4"
+duplicate-cn
+sndbuf 0
+rcvbuf 0
+push "sndbuf 0"
+push "rcvbuf 0"
+
+dh none
+ecdh-curve prime256v1
+tls-crypt tls-crypt.key
+crl-verify crl.pem
+ca ca.crt
+cert server.crt
+key server.key
+auth SHA256
+cipher AES-128-GCM
+ncp-ciphers AES-128-GCM
+tls-server
+tls-version-min 1.2
+tls-cipher TLS-ECDHE-ECDSA-WITH-AES-128-GCM-SHA256
+client-config-dir /etc/openvpn/ccd
+status /var/log/openvpn/status.log
+verb 3
+EOF
+
+cat > /etc/openvpn/crl.pem << EOF
+-----BEGIN X509 CRL-----
+MIIBCTCBsAIBATAKBggqhkjOPQQDAjAgMR4wHAYDVQQDDBVvcGVudnBuX2NhXzE3
+NTk2MjkyNDYXDTI1MTAwNTAxNTQwOFoXDTM1MTAwMzAxNTQwOFqgXzBdMFsGA1Ud
+IwRUMFKAFAGIIuZtG44tLSIHuSNBaAUEzywjoSSkIjAgMR4wHAYDVQQDDBVvcGVu
+dnBuX2NhXzE3NTk2MjkyNDaCFC1Aj8MpQF4i82d0NbBmsdia7CxGMAoGCCqGSM49
+BAMCA0gAMEUCIDp6lURmY6VG4J7S8+hh+MXoA0ACPeKW/1v5hFGvg8e4AiEA3BVO
+6bc3fc538/+X7aocSKHm+Dj2D33C890fO75fRRY=
+-----END X509 CRL-----
+EOF
+
+cat > /etc/openvpn/tls-crypt.key << EOF
+#
+# 2048 bit OpenVPN static key
+#
+-----BEGIN OpenVPN Static key V1-----
+34e5c9724d6a136b26f80d3551592988
+fcb10d7d53baf5bcfa60f8295a7985a7
+63fc35e00709e13a0ccc49aeed031667
+2acfb6c012c54b96e845b1805ee3cb4e
+83a27732691b05e750989d1481789383
+746840864539bf66cea9ce2ab1e5b097
+d23cf9ac80ab363b9b6ec216e0e727d1
+7f634ede67f6ea0e5fce23b4d96130d0
+09fe1a0d2fb7543a3890dd0d00419ccb
+55cd0bb09e9e282bc0494619b7246ed3
+fd3a90dd13f8260f630e5201c71aaf95
+ae568ebe6c2a24e25e095f7f0c1dcb19
+443c46fe4478963e8b8e40a931207bd9
+83d909d7702109168224e310743d036d
+04758705aa02d2cb86346954a9793416
+dd2e6cf91a3b462c0f558b2d3ec9ed4e
+-----END OpenVPN Static key V1-----
+EOF
+
+cat > /etc/openvpn/server.crt << EOF
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            3d:61:f0:2d:69:f9:1f:fe:07:86:6d:9a:5b:56:c5:d8
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: CN=openvpn_ca_1759629246
+        Validity
+            Not Before: Oct  5 01:54:07 2025 GMT
+            Not After : Oct  3 01:54:07 2035 GMT
+        Subject: CN=server
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (256 bit)
+                pub:
+                    04:b6:be:d8:5b:a3:1f:85:90:3d:71:2f:52:93:82:
+                    b5:99:7f:a5:2f:34:07:99:dd:c2:de:e5:9a:14:03:
+                    35:22:af:d6:61:50:9a:3b:15:bc:3b:8f:a9:9f:7c:
+                    3f:10:80:09:df:b3:f6:43:67:70:4a:2a:d8:09:06:
+                    fd:0c:58:35:c2
+                ASN1 OID: prime256v1
+                NIST CURVE: P-256
+        X509v3 extensions:
+            X509v3 Basic Constraints: 
+                CA:FALSE
+            X509v3 Subject Key Identifier: 
+                86:11:C0:CC:67:F4:7C:0A:6E:5A:B9:98:67:26:1E:2B:A8:0A:1C:55
+            X509v3 Authority Key Identifier: 
+                keyid:01:88:22:E6:6D:1B:8E:2D:2D:22:07:B9:23:41:68:05:04:CF:2C:23
+                DirName:/CN=openvpn_ca_1759629246
+                serial:2D:40:8F:C3:29:40:5E:22:F3:67:74:35:B0:66:B1:D8:9A:EC:2C:46
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication
+            X509v3 Key Usage: 
+                Digital Signature, Key Encipherment
+            X509v3 Subject Alternative Name: 
+                DNS:server
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:45:02:21:00:d3:a6:3b:bf:d3:a8:ac:3f:46:f5:53:4e:e3:
+        7c:54:24:f7:46:2b:c9:d3:fe:73:c5:92:72:ed:88:e6:48:2b:
+        63:02:20:0e:b7:58:1b:a3:30:8c:9a:38:dc:23:f0:14:30:7a:
+        61:fb:ed:b8:5a:60:5b:87:97:a2:42:a1:45:af:28:45:4e
+-----BEGIN CERTIFICATE-----
+MIIB7zCCAZWgAwIBAgIQPWHwLWn5H/4Hhm2aW1bF2DAKBggqhkjOPQQDAjAgMR4w
+HAYDVQQDDBVvcGVudnBuX2NhXzE3NTk2MjkyNDYwHhcNMjUxMDA1MDE1NDA3WhcN
+MzUxMDAzMDE1NDA3WjARMQ8wDQYDVQQDDAZzZXJ2ZXIwWTATBgcqhkjOPQIBBggq
+hkjOPQMBBwNCAAS2vthbox+FkD1xL1KTgrWZf6UvNAeZ3cLe5ZoUAzUir9ZhUJo7
+Fbw7j6mffD8QgAnfs/ZDZ3BKKtgJBv0MWDXCo4G/MIG8MAkGA1UdEwQCMAAwHQYD
+VR0OBBYEFIYRwMxn9HwKblq5mGcmHiuoChxVMFsGA1UdIwRUMFKAFAGIIuZtG44t
+LSIHuSNBaAUEzywjoSSkIjAgMR4wHAYDVQQDDBVvcGVudnBuX2NhXzE3NTk2Mjky
+NDaCFC1Aj8MpQF4i82d0NbBmsdia7CxGMBMGA1UdJQQMMAoGCCsGAQUFBwMBMAsG
+A1UdDwQEAwIFoDARBgNVHREECjAIggZzZXJ2ZXIwCgYIKoZIzj0EAwIDSAAwRQIh
+ANOmO7/TqKw/RvVTTuN8VCT3RivJ0/5zxZJy7YjmSCtjAiAOt1gbozCMmjjcI/AU
+MHph++24WmBbh5eiQqFFryhFTg==
+-----END CERTIFICATE-----
+EOF
+
+cat > /etc/openvpn/server.key << EOF
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgqZeseM4lNnL/0hqH
+/CC4K4WvAtz3wfHiB+GxwWQWAsehRANCAAS2vthbox+FkD1xL1KTgrWZf6UvNAeZ
+3cLe5ZoUAzUir9ZhUJo7Fbw7j6mffD8QgAnfs/ZDZ3BKKtgJBv0MWDXC
+-----END PRIVATE KEY-----
+EOF
+
+# 启用IP转发
+echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-openvpn.conf
+sysctl --system
+
+# 获取网络接口（通常为eth0或ensXX）
+NIC=$(ip -4 route ls | grep default | grep -Po '(?<=dev )(\S+)' | head -1)
+
+# 创建iptables规则脚本
+mkdir -p /etc/iptables
+
+# 添加规则的脚本
+cat > /etc/iptables/add-openvpn-rules.sh << EOF
+#!/bin/sh
+iptables -t nat -I POSTROUTING 1 -s 10.8.0.0/24 -o $NIC -j MASQUERADE
+iptables -I INPUT 1 -i tun0 -j ACCEPT
+iptables -I FORWARD 1 -i $NIC -o tun0 -j ACCEPT
+iptables -I FORWARD 1 -i tun0 -o $NIC -j ACCEPT
+iptables -I INPUT 1 -i $NIC -p udp --dport 1194 -j ACCEPT
+EOF
+
+# 删除规则的脚本（用于服务停止时）
+cat > /etc/iptables/rm-openvpn-rules.sh << EOF
+#!/bin/sh
+iptables -t nat -D POSTROUTING -s 10.8.0.0/24 -o $NIC -j MASQUERADE
+iptables -D INPUT -i tun0 -j ACCEPT
+iptables -D FORWARD -i $NIC -o tun0 -j ACCEPT
+iptables -D FORWARD -i tun0 -o $NIC -j ACCEPT
+iptables -D INPUT -i $NIC -p udp --dport 1194 -j ACCEPT
+EOF
+
+chmod +x /etc/iptables/add-openvpn-rules.sh
+chmod +x /etc/iptables/rm-openvpn-rules.sh
+
+# 创建systemd服务来管理iptables规则
+cat > /etc/systemd/system/iptables-openvpn.service << EOF
+[Unit]
+Description=iptables rules for OpenVPN
+Before=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/etc/iptables/add-openvpn-rules.sh
+ExecStop=/etc/iptables/rm-openvpn-rules.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# 创建OpenVPN systemd服务
+cp /usr/lib/systemd/system/openvpn-server@.service /etc/systemd/system/openvpn-server@.service
+
+# 修复OpenVZ兼容性
+sed -i 's|LimitNPROC|#LimitNPROC|' /etc/systemd/system/openvpn-server@.service
+sed -i 's|/etc/openvpn/server|/etc/openvpn|' /etc/systemd/system/openvpn-server@.service
+
+# 重新加载systemd并启用服务
+systemctl daemon-reload
+systemctl enable openvpn-server@server
+systemctl enable iptables-openvpn
+systemctl enable squid
+
+systemctl start openvpn-server@server.service
+systemctl start iptables-openvpn
+systemctl start squid
+
+echo "OpenVPN installation completed"
