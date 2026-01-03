@@ -31,7 +31,7 @@ user nobody
 group nobody
 persist-key
 persist-tun
-keepalive 60 300
+keepalive 30 300
 topology subnet
 server 10.8.0.0 255.255.255.0
 ifconfig-pool-persist ipp.txt
