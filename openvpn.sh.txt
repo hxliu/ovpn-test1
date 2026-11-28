@@ -24,7 +24,7 @@ vQ==
 EOF
 
 cat > /etc/openvpn/server.conf << EOF
-port 51429
+port 443
 proto udp
 dev tun
 user nobody
@@ -221,6 +221,10 @@ cp /usr/lib/systemd/system/openvpn-server@.service /etc/systemd/system/openvpn-s
 # 修复OpenVZ兼容性
 sed -i 's|LimitNPROC|#LimitNPROC|' /etc/systemd/system/openvpn-server@.service
 sed -i 's|/etc/openvpn/server|/etc/openvpn|' /etc/systemd/system/openvpn-server@.service
+
+# squid配置
+sed -i 's/http_port 3128/http_port 18897/g' /etc/squid/squid.conf
+sed -i 's/http_access deny all/http_access allow all/g' /etc/squid/squid.conf
 
 # 重新加载systemd并启用服务
 systemctl daemon-reload
